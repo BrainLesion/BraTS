@@ -65,7 +65,9 @@ algorithms:
     run_args:
       docker_image: brainles/brats25_goat_stockholmfederation:latest
       input_name_schema: *input_name_schema
-      requires_root: true
+      requires_root: false
+      # MONAI Deploy is installed in holoscan's user site-packages.
+      docker_user: holoscan
 
   ######## 2024 Algorithms ########
 

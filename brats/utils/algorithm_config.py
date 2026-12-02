@@ -53,6 +53,9 @@ class RunArgs:
     """Mapping from a treatment timepoint (e.g. ``"pre"``/``"post"``) to the
     suffix substituted into the ``{timepoint_suffix}`` placeholder of
     ``input_name_schema``. ``None`` for tracks that do not encode a timepoint"""
+    docker_user: Optional[str] = None
+    """Explicit Docker user for images with user-specific dependencies.
+    None preserves the requires_root / host UID:GID policy."""
 
 
 @dataclass
