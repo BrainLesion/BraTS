@@ -8,7 +8,7 @@ from unittest.mock import MagicMock, patch
 import numpy as np
 from rich.progress import Progress
 
-from brats.constants import PARAMETERS_DIR
+from brats.constants import GOAT_SEGMENTATION_ALGORITHMS, PARAMETERS_DIR
 from brats.core.docker import (
     _build_command_args,
     _ensure_image,
@@ -25,7 +25,7 @@ from brats.core.docker import (
     _show_docker_pull_progress,
     run_container,
 )
-from brats.utils.algorithm_config import AlgorithmData
+from brats.utils.algorithm_config import AlgorithmData, load_algorithms
 from brats.utils.exceptions import (
     AlgorithmNotCPUCompatibleException,
     BraTSContainerException,
@@ -309,6 +309,7 @@ class TestDockerHelpers(unittest.TestCase):
         # Test when requires_root is True
         algorithm = MagicMock()
         algorithm.run_args.requires_root = True
+        algorithm.run_args.docker_user = None
         user = _get_container_user(algorithm)
         self.assertEqual(user, "0:0")
 
@@ -318,8 +319,18 @@ class TestDockerHelpers(unittest.TestCase):
         # Test when requires_root is False
         algorithm = MagicMock()
         algorithm.run_args.requires_root = False
+        algorithm.run_args.docker_user = None
         user = _get_container_user(algorithm)
         self.assertEqual(user, "42:1000")
+
+    def test_goat_1d_uses_holoscan_user(self):
+        algorithms = load_algorithms(GOAT_SEGMENTATION_ALGORITHMS)
+        algorithm = algorithms["BraTS25_1D"]
+        self.assertFalse(algorithm.run_args.requires_root)
+        self.assertEqual(_get_container_user(algorithm), "holoscan")
+        for name, other in algorithms.items():
+            if name != "BraTS25_1D":
+                self.assertIsNone(other.run_args.docker_user)
 
     @patch("brats.core.docker.Console")
     @patch("brats.core.docker.docker.models.containers.Container")

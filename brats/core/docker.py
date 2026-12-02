@@ -264,16 +264,19 @@ def _get_container_user(
         algorithm (AlgorithmData): The algorithm data
 
     Returns:
-        str: uid:gid to run the container as. "0:0" (root) for algorithms that
-            require it, otherwise the current user so that written files are
-            owned by them (also better security-wise).
+        str: Explicit docker_user when configured, otherwise "0:0" for
+            algorithms requiring root or the host uid:gid for file ownership.
 
     Note:
-        Must be an explicit uid:gid. Passing None to docker means "inherit the
+        An explicit docker_user overrides the root / host-user policy for
+        images that require a particular user's Python environment.
+        Must be an explicit user. Passing None to docker means "inherit the
         image's USER directive", which is not the same as root for images that
         declare one.
     """
 
+    if algorithm.run_args.docker_user is not None:
+        return algorithm.run_args.docker_user
     return "0:0" if algorithm.run_args.requires_root else f"{os.getuid()}:{os.getgid()}"
 
 
