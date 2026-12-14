@@ -485,6 +485,7 @@ def run_container(
             remove=True,
             shm_size=algorithm.run_args.shm_size,
             user=user,
+            environment=algorithm.run_args.docker_environment,
         )
     else:
         volume_mappings = _get_volume_mappings_docker_only(
@@ -501,6 +502,7 @@ def run_container(
             remove=True,
             shm_size=algorithm.run_args.shm_size,
             user=user,
+            environment=algorithm.run_args.docker_environment,
         )
 
     container_output = _observe_docker_output(container=container)
