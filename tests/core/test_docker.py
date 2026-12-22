@@ -8,7 +8,7 @@ from unittest.mock import MagicMock, patch
 import numpy as np
 from rich.progress import Progress
 
-from brats.constants import PARAMETERS_DIR
+from brats.constants import GOAT_SEGMENTATION_ALGORITHMS, PARAMETERS_DIR
 from brats.core.docker import (
     _build_command_args,
     _ensure_image,
@@ -25,7 +25,7 @@ from brats.core.docker import (
     _show_docker_pull_progress,
     run_container,
 )
-from brats.utils.algorithm_config import AlgorithmData
+from brats.utils.algorithm_config import AlgorithmData, load_algorithms
 from brats.utils.exceptions import (
     AlgorithmNotCPUCompatibleException,
     BraTSContainerException,
@@ -309,6 +309,7 @@ class TestDockerHelpers(unittest.TestCase):
         # Test when requires_root is True
         algorithm = MagicMock()
         algorithm.run_args.requires_root = True
+        algorithm.run_args.docker_user = None
         user = _get_container_user(algorithm)
         self.assertEqual(user, "0:0")
 
@@ -318,8 +319,22 @@ class TestDockerHelpers(unittest.TestCase):
         # Test when requires_root is False
         algorithm = MagicMock()
         algorithm.run_args.requires_root = False
+        algorithm.run_args.docker_user = None
         user = _get_container_user(algorithm)
         self.assertEqual(user, "42:1000")
+
+    def test_goat_1d_uses_root_with_holoscan_dependencies(self):
+        algorithms = load_algorithms(GOAT_SEGMENTATION_ALGORITHMS)
+        algorithm = algorithms["BraTS25_1D"]
+        self.assertTrue(algorithm.run_args.requires_root)
+        self.assertEqual(_get_container_user(algorithm), "0:0")
+        self.assertEqual(
+            algorithm.run_args.docker_environment,
+            {"PYTHONUSERBASE": "/home/holoscan/.local"},
+        )
+        for name, other in algorithms.items():
+            if name != "BraTS25_1D":
+                self.assertIsNone(other.run_args.docker_user)
 
     @patch("brats.core.docker.Console")
     @patch("brats.core.docker.docker.models.containers.Container")
@@ -512,6 +527,7 @@ class TestDockerHelpers(unittest.TestCase):
         # setup mocks
         mock_build_command_args.return_value = "args"
         mock_get_container_user.return_value = "1234:5678"
+        self.algorithm_gpu.run_args.docker_environment = {"TEST_ENV": "value"}
 
         # run
         cuda_devices = "0"
@@ -533,6 +549,10 @@ class TestDockerHelpers(unittest.TestCase):
         mock_build_command_args.assert_called_once()
         mock_handle_device_requests.assert_called_once()
         mock_client.containers.run.assert_called_once()
+        self.assertEqual(
+            mock_client.containers.run.call_args.kwargs["environment"],
+            {"TEST_ENV": "value"},
+        )
         self.assertEqual(
             mock_client.containers.run.call_args.kwargs.get("user"), "1234:5678"
         )
@@ -557,6 +577,7 @@ class TestDockerHelpers(unittest.TestCase):
         mock_log_algorithm_info,
     ):
         mock_get_container_user.return_value = "1234:5678"
+        self.algorithm_gpu_2025.run_args.docker_environment = {"TEST_ENV": "value"}
 
         # run
         cuda_devices = "0"
@@ -576,6 +597,10 @@ class TestDockerHelpers(unittest.TestCase):
         mock_ensure_image.assert_called_once()
         mock_get_additional_files_path.assert_called_once()
         mock_get_container_user.assert_called_once()
+        self.assertEqual(
+            mock_client.containers.run.call_args.kwargs["environment"],
+            {"TEST_ENV": "value"},
+        )
         mock_get_volume_mappings_docker_only.assert_called_once()
         mock_handle_device_requests.assert_called_once()
         mock_client.containers.run.assert_called_once()

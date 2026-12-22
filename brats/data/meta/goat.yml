@@ -66,6 +66,9 @@ algorithms:
       docker_image: brainles/brats25_goat_stockholmfederation:latest
       input_name_schema: *input_name_schema
       requires_root: true
+      # Keep access to Linux 0700 staging directories while loading MONAI.
+      docker_environment:
+        PYTHONUSERBASE: /home/holoscan/.local
 
   ######## 2024 Algorithms ########
 
