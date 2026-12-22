@@ -1,0 +1,25 @@
+name: Claude Code
+
+# Calls the main Claude workflow of the BrainLesion organization. Change its behavior there:
+# https://github.com/BrainLesion/BrainLes/blob/main/.github/workflows/claude.yml
+# Claude reacts when a user with write access writes @claude in a pull request or an issue.
+
+on:
+  issue_comment:
+    types: [created]
+  pull_request_review_comment:
+    types: [created]
+  pull_request_review:
+    types: [submitted]
+
+jobs:
+  claude:
+    uses: BrainLesion/BrainLes/.github/workflows/claude.yml@main
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+      id-token: write
+      actions: read
+    secrets:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
